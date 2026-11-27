@@ -47,12 +47,12 @@ spec:
     spec:
       project: default
       sources:
-        - repoURL: https://github.com/ai-grid-cloud/ai-grid-cluster-gitops.git
-          targetRevision: HEAD
+        - repoURL: http://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
+          targetRevision: main
           ref: values
         # Immutable OCI snapshot from the 3.6.0 dev channel.
         - repoURL: oci://ghcr.io/opendatahub-io/odh-gitops/rhai-on-openshift-chart
-          targetRevision: 3.6.0-dev.36.1
+          targetRevision: 3.6.0-dev.37.1
           path: .
           helm:
             releaseName: rhai-on-openshift
@@ -148,8 +148,8 @@ spec:
                         cidr: {{ printf "invalid ai-grid/machine-network label %s" . | quote }}
                         {{- end }}
                     {{- end }}
-        - repoURL: https://github.com/ai-grid-cloud/ai-grid-cluster-gitops.git
-          targetRevision: HEAD
+        - repoURL: http://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
+          targetRevision: main
           path: apps/rhoai/gateway-hostname
           helm:
             releaseName: rhoai-gateway-hostname
@@ -167,8 +167,8 @@ spec:
               - name: role
                 value: '{{ index .metadata.labels "ai-grid/role" }}'
                 forceString: true
-        - repoURL: https://github.com/ai-grid-cloud/ai-grid-cluster-gitops.git
-          targetRevision: HEAD
+        - repoURL: http://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
+          targetRevision: main
           path: apps/rhoai/catalog
           helm:
             releaseName: rhoai-nightly-catalog

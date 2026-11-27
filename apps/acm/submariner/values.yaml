@@ -4,5 +4,6 @@ clusterName: ""
 installNamespace: submariner-operator
 # -- Use a load-balancer Service for the Submariner gateways.
 loadBalancerEnable: true
-# -- Number of gateway replicas.
-gateways: 2
+# -- Number of gateway replicas. 1 in this lab: the spokes are SNOs (single
+# labeled node each) and the hub is a 3-node compact with two labeled nodes.
+gateways: 1

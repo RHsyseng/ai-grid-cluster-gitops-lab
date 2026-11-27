@@ -1,0 +1,59 @@
+# Per-cluster overrides for inference-entrypoint (ai-grid/role=ingress). The
+# rhoai ApplicationSet merges this after apps/rhoai/values.yaml and the role
+# profile; absent for other clusters (ignoreMissingValueFiles).
+#
+# Exposes inference-entrypoint's MaaS Gateway through an OpenShift Route
+# (openshiftRoute mode), the configuration validated on the BOS2 reference
+# environment (RHAI-50273 fixes): the ai-gateway-controller renders the
+# portal HTTPRoutes hostname-less (single catch-all vhost -- no split, no
+# controller scale-down) and resolves the portal host from the admitted
+# Route; maas-api's /v1/tenants falls back to the Route host when the
+# Gateway status is cluster-local (no listener flash). The *.apps wildcard
+# serves the name through the router; no MetalLB address, DNS record or
+# dnsmasq entry is involved.
+#
+# Requires a chart revision carrying the RHAI-50273 fixes
+# (>= 3.6.0-dev.37.1, pinned in hub/01-applicationset.yaml).
+#
+# Route-mode rules the chart enforces: openshiftRoute.host is required;
+# spec.listeners[].hostname is forbidden (hard render failure); every
+# listener needs allowedRoutes.namespaces.from; the chart adds TLS
+# Terminate with the serving-cert secret on HTTPS listeners itself.
+components:
+  aigateway:
+    modelsAsAService:
+      gateway:
+        openshiftRoute:
+          enabled: true
+          host: maas.apps.inference-entrypoint.grid.lab
+        spec:
+          # https only: the chart's openshiftRoute mode sets TLS on every
+          # listener, and the Gateway API rejects tls on an HTTP-protocol
+          # listener, so the default http listener cannot stay. The Route
+          # redirects http to https (insecureEdgeTerminationPolicy:
+          # Redirect), so nothing is lost. Replaces the profile's
+          # http+https pair (Helm replaces lists wholesale).
+          listeners:
+            - name: https
+              port: 443
+              protocol: HTTPS
+              allowedRoutes:
+                namespaces:
+                  from: Selector
+                  selector:
+                    matchExpressions:
+                      - key: kubernetes.io/metadata.name
+                        operator: In
+                        values:
+                          - openshift-ingress
+                          - models-as-a-service
+                          - redhat-ai-gateway-infra
+#
+# LB mode (swap with the openshiftRoute block above to return): declare a
+# Gateway spec.addresses IPAddress, add the specific DNS record
+# (maas.apps.inference-entrypoint.grid.lab -> <LB IP>) and a node dnsmasq
+# entry, and restart maas-ui after the gateway-hostname policy patches the
+# listener. Do NOT declare a Hostname-typed spec.addresses in LB mode:
+# istiod copies it into the Service's spec.loadBalancerIP and MetalLB
+# wedges with "AllocationFailed: invalid spec.loadBalancerIP"
+# (RHAI-48803, RHAI-50509).

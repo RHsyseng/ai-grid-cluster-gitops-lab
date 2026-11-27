@@ -19,8 +19,8 @@ spec:
   generators:
     # ACM and argo-registration must start before a cluster Secret exists.
     - git:
-        repoURL: https://github.com/ai-grid-cloud/ai-grid-cluster-gitops.git
-        revision: HEAD
+        repoURL: http://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
+        revision: main
         files:
           - path: apps/acm/application.yaml
           - path: apps/acm-models/application.yaml
@@ -44,7 +44,8 @@ spec:
           - path: bootstrap/dedicated-hub/application.yaml
           # The delivery half of the hub's MaaS usage-log store: the Loki operator that
           # apps/ai-grid-o11y's LokiStack needs, and the ACM policy that hands each site
-          # the writer token. apps/odf, its object storage, is listed below.
+          # the writer token. Its object storage is the pre-existing, installer-managed
+          # ODF on the hub.
           - path: apps/ai-grid-usage-logs/application.yaml
     # ai-grid-o11y is specified here rather than in
     # apps/ai-grid-o11y/application.yaml. The ref source exposes this repo to
@@ -58,11 +59,11 @@ spec:
             spec:
               project: default
               sources:
-                - repoURL: https://github.com/ai-grid-cloud/ai-grid-cluster-gitops.git
-                  targetRevision: HEAD
+                - repoURL: http://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
+                  targetRevision: main
                   ref: values
-                - repoURL: https://github.com/ai-grid-cloud/ai-grid-cluster-gitops.git
-                  targetRevision: HEAD
+                - repoURL: http://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
+                  targetRevision: main
                   path: charts/ai-grid-o11y
                   helm:
                     valueFiles:
@@ -85,22 +86,11 @@ spec:
                 syncOptions:
                   - CreateNamespace=true
                   - SkipDryRunOnMissingResource=true
-    # Only ODF needs cluster metadata. Wait for ACM registration and its
-    # version label: the operator channel must match the hub's OpenShift version.
-    - matrix:
-        generators:
-          - git:
-              repoURL: https://github.com/ai-grid-cloud/ai-grid-cluster-gitops.git
-              revision: HEAD
-              files:
-                - path: apps/odf/application.yaml
-          - clusters:
-              selector:
-                matchLabels:
-                  apps.open-cluster-management.io/cluster-name: local-cluster
-                matchExpressions:
-                  - key: openshiftVersion-major-minor
-                    operator: Exists
+  # Fork divergence (BYO ODF): this deployment keeps the pre-existing,
+  # installer-managed ODF on the hub, so upstream's second generator - the
+  # matrix that deploys apps/odf gated on the cluster's openshiftVersion-major-minor
+  # label - is deliberately removed. Managing ODF here would collide with the
+  # live storage, like BYO RHACM collides in apps/acm/manifests.
   template:
     metadata:
       name: '{{.metadata.name}}'
@@ -117,21 +107,13 @@ spec:
   # AppProjects), not its GitOpsCluster: argo-registration registers clusters
   # here.
   # Limitador runs on the sites, so limitador-redis leaves out its storage config.
-  # ODF's operator channel follows the hub's OpenShift minor version.
-  # A hub labelled ai-grid/odf-operatorgroup=existing keeps its own OperatorGroup.
+  # The odf templatePatch below is inert: no odf Application is generated here.
   templatePatch: |
     {{- $spec := .spec }}
     {{- if eq .metadata.name "grid-bootstrap" }}
     {{- range $spec.sources }}{{ if hasKey . "helm" }}
     {{- $_ := set .helm "parameters" (list (dict "name" "external.certManager.ca.mode" "value" "Generate") (dict "name" "managedClusters.createClusterSetBinding" "value" "true")) }}
     {{- end }}{{ end }}
-    {{- end }}
-    {{- if eq .metadata.name "odf" }}
-    {{- $params := list (dict "name" "openshift.version" "value" (index .metadata.labels "openshiftVersion-major-minor")) }}
-    {{- if eq (index .metadata.labels "ai-grid/odf-operatorgroup") "existing" }}
-    {{- $params = append $params (dict "name" "operatorGroup.create" "value" "false") }}
-    {{- end }}
-    {{- $_ := set $spec.source.helm "parameters" $params }}
     {{- end }}
     {{- if eq .metadata.name "acm-models" }}
     {{- $_ := set $spec.source "directory" (dict "include" "{facebook-opt-125m-03-applicationset.yaml,maas-03-applicationset.yaml,catalog-03-appprojects.yaml,catalog-04-applicationsets.yaml}") }}

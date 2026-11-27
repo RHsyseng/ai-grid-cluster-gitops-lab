@@ -20,8 +20,8 @@ spec:
     spec:
       project: default
       source:
-        repoURL: https://github.com/ai-grid-cloud/ai-grid-cluster-gitops.git
-        targetRevision: HEAD
+        repoURL: http://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
+        targetRevision: main
         path: apps/acm/submariner
         helm:
           releaseName: acm-submariner

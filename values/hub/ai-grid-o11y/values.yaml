@@ -4,9 +4,8 @@
 # override only what differs in this environment. Entries left commented match
 # the chart's defaults.
 #
-#lokiStack:
-#  size: 1x.demo
-#  retentionDays: 30
-#  storageClassName: gp3-csi
+lokiStack:
+  # The hub's installer-managed ODF block storage.
+  storageClassName: ocs-storagecluster-ceph-rbd
 #  # S3 endpoint used by the object-storage secret provisioned from the OBC credentials.
 #  s3Endpoint: https://s3.openshift-storage.svc:443

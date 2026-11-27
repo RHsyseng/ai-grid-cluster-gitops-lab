@@ -22,9 +22,9 @@ usage() {
 Create or update the provider console's Secrets and OAuthClient on the hub.
 
 Required environment:
-  AI_GRID_GIT_TOKEN_FILE  Path to a file holding a fine-grained GitHub token
+  AI_GRID_GIT_TOKEN_FILE  Path to a file holding a Forgejo token
                           with contents: write on the catalog repository
-                          (ai-grid-cloud/ai-grid-shared-catalog) and nothing else.
+                          (infra.grid.lab:3000/student/ai-grid-shared-catalog) and nothing else.
 
 Optional environment:
   HUB_CONTEXT             Hub kubeconfig context.

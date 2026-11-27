@@ -6,8 +6,8 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: https://github.com/ai-grid-cloud/ai-grid-cluster-gitops.git
-      targetRevision: HEAD
+    - repoURL: http://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
+      targetRevision: main
       ref: values
     - repoURL: https://github.com/opendatahub-io/odh-gitops.git
       targetRevision: main
@@ -16,8 +16,8 @@ spec:
         releaseName: grid-bootstrap
         valueFiles:
           - $values/apps/grid-bootstrap/values.yaml
-    - repoURL: https://github.com/ai-grid-cloud/ai-grid-cluster-gitops.git
-      targetRevision: HEAD
+    - repoURL: http://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
+      targetRevision: main
       path: apps/grid-bootstrap/policies
   destination:
     server: https://kubernetes.default.svc

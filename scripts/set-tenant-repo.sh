@@ -38,7 +38,9 @@ fi
 
 url=${1:?usage: $0 <repo-url> [revision] | --check}
 revision=${2:-HEAD}
-[[ $url =~ ^https://[^[:space:]]+\.git$ ]] || { echo "error: expected an https URL ending in .git, got $url" >&2; exit 1; }
+# https for production tenants; plain http is allowed for a lab forge
+# (e.g. http://infra.grid.lab:3000/.../ai-grid-cluster-gitops.git).
+[[ $url =~ ^https?://[^[:space:]]+\.git$ ]] || { echo "error: expected an http(s) URL ending in .git, got $url" >&2; exit 1; }
 
 while IFS= read -r f; do
   awk -v from="repoURL: $current" -v to="repoURL: $url" -v rev="$revision" '
