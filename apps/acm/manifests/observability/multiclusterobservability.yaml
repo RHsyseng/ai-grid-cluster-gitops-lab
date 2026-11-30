@@ -6,7 +6,6 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "5"
 spec:
-  instanceSize: minimal
   observabilityAddonSpec: {}
   storageConfig:
     metricObjectStorage:
@@ -19,9 +18,86 @@ spec:
       # Thanos rejects a 5m retention under 10 days, the 1h downsampling window, and the compactor never starts.
       retentionResolution5m: 14d
       retentionResolution1h: 14d
-    # Default sts size was 6, making node drain challenging
+    # Lab sizing for a 3x16C/26G compact hub. Per-component AdvancedConfig
+    # entries override the instanceSize presets entirely (ACM docs, "Change
+    # observability instance sizes"). instanceSize is deliberately unset:
+    # "minimal" is the 25 GiB tier (<1M active series), NOT the smallest --
+    # the unset default is 3 CPU / 12 GiB. Single replicas everywhere and
+    # StorageCluster-style small requests: the components real memory use
+    # stays far below these requests, and the hub capacity problem was
+    # requests accounting, not actual usage.
+    alertmanager:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+    compact:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+    grafana:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+    observatoriumAPI:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+    query:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+    queryFrontend:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+    queryFrontendMemcached:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 25m
+          memory: 64Mi
+    rbacQueryProxy:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
     receive:
-      replicas: 2
+      replicas: 1
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+    rule:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 50m
+          memory: 512Mi
+    store:
+      # Single store shard (the STS is store-shard-N).
+      replicas: 1
+      resources:
+        requests:
+          cpu: 50m
+          memory: 512Mi
+    storeMemcached:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 25m
+          memory: 64Mi
   capabilities:
     platform:
       metrics:
