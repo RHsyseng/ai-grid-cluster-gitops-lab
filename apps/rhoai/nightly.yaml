@@ -5,4 +5,4 @@
 image:
   registry: quay.io
   repository: rhoai/rhoai-fbc-fragment
-  tag: rhoai-3.6@sha256:505f38bd6891507cb168c6e5ae40f7bc933d4badb7a5a0e06680438f37421361
+  tag: rhoai-3.6@sha256:1267b419149937e4665c2d34a486b510a3e2ec5c3b634c34c80845bff91edb17
