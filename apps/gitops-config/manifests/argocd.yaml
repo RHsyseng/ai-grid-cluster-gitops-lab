@@ -6,11 +6,14 @@ metadata:
 spec:
   # The controller now caches both the in-cluster destination and the
   # GitOpsCluster proxy destination; 4 GiB is not enough during startup and
-  # fan-out reconciliation.
+  # fan-out reconciliation. Lab sizing: 768Mi request keeps the controller
+  # schedulable on the compact hub (2Gi wedged it Pending at ~99% node
+  # request occupancy, freezing all reconciliation); the 8Gi limit is
+  # unchanged so fan-out still has burst room.
   controller:
     resources:
       requests:
-        memory: 2Gi
+        memory: 768Mi
       limits:
         memory: 8Gi
   # Appended to the operator's default policy, which already grants Argo admin
