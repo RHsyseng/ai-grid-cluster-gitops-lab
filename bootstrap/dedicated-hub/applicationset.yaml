@@ -116,7 +116,12 @@ spec:
     {{- end }}{{ end }}
     {{- end }}
     {{- if eq .metadata.name "acm-models" }}
-    {{- $_ := set $spec.source "directory" (dict "include" "{facebook-opt-125m-03-applicationset.yaml,maas-03-applicationset.yaml,catalog-03-appprojects.yaml,catalog-04-applicationsets.yaml}") }}
+    {{- /* Sample model disabled: this lab deploys models through the catalog
+         (apps/acm-models/hub/catalog-04-applicationsets.yaml + the provider
+         console), not the bundled facebook-opt-125m sample. The appset and
+         manifests remain in apps/acm-models for reference; re-add the
+         filename here to restore it. */ -}}
+    {{- $_ := set $spec.source "directory" (dict "include" "{maas-03-applicationset.yaml,catalog-03-appprojects.yaml,catalog-04-applicationsets.yaml}") }}
     {{- end }}
     {{- if eq .metadata.name "limitador-redis" }}
     {{- $_ := set $spec.source "directory" (dict "exclude" "{04-limitador-redis-secret.yaml,20-limitador-storage.yaml}") }}
