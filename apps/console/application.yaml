@@ -16,9 +16,7 @@ spec:
       # ValidatingAdmissionPolicy that Argo CD applies with cluster-admin
       # rights, so what runs here changes only by a reviewed commit. Bump it
       # with the images.
-      # 4cc2e93 = PR #201 (backend.trustedCABundle) ahead of its merge; move
-      # to the merge commit when it lands.
-      targetRevision: 4cc2e93f21cc96486b45a8e97344d0de3c394b10
+      targetRevision: 90c4e9c86bd6cb3177240d038ad66c3673048151
       path: charts/ai-grid-provider-console
       helm:
         releaseName: ai-grid-provider-console
