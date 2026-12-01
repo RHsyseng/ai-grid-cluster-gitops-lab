@@ -61,12 +61,12 @@ spec:
               # AppProject and its status Policy all assume this namespace,
               # which rhoai-prerequisites' Policy creates.
               modelsNamespace: ai-grid-internal-models
-          # PR #201 (4cc2e93): trust the cluster's injected CA bundle (the
-          # system CAs plus Proxy/cluster spec.trustedCA, which carries the
-          # lab CA that signs the Forgejo's certificate) on top of the
-          # image's bundle, in the backend container only.
-          trustedCABundle:
-            inject: true
+            # PR #201 (90c4e9c): trust the cluster's injected CA bundle
+            # (the system CAs plus Proxy/cluster spec.trustedCA, which
+            # carries the lab CA that signs the Forgejo's certificate) on
+            # top of the image's bundle, in the backend container only.
+            trustedCABundle:
+              inject: true
     # What the chart doesn't hold: ACM Search access for the backend.
     - repoURL: https://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
       targetRevision: main
