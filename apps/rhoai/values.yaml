@@ -19,6 +19,14 @@ operator:
       # ACM owns this Red Hat managed Namespace; OSD rejects Argo writes to it.
       createNamespace: false
 dependencies:
+  # Fork divergence (BYO GPU stack): this lab has no GPUs. The chart's
+  # default renders the nvidia-gpu-operator Subscription on inference
+  # sites; its bundle unpacking Job times out on loaded SNOs
+  # (DeadlineExceeded), stalling the whole rhoai app at that sync wave.
+  # Disabled here; the installer layer owns any GPU stack if one is
+  # ever added.
+  nvidiaGPUOperator:
+    enabled: false
   opentelemetry:
     olm:
       # Keep aligned with the cert-manager compatibility grant in apps/rhoai-prerequisites/hub/12-otel-cert-manager-policy.yaml.
