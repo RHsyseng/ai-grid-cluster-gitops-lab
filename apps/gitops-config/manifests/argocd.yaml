@@ -16,6 +16,24 @@ spec:
         memory: 768Mi
       limits:
         memory: 8Gi
+  # The lab Forgejo serves TLS with a CA generated per deploy by the lab
+  # automation (Proxy/cluster spec.trustedCA carries it cluster-wide). Argo's
+  # pods do not inherit node trust, so the repo-server mounts the cluster's
+  # CNO-maintained bundle over its system CA path: it replaces the image's
+  # bundle with the system CAs plus the lab CA. Covers every fetch, including
+  # ApplicationSet git generators (they call the repo-server via RPC). The
+  # automation creates the namespace-local copy (openshift-gitops/
+  # cluster-trusted-ca) before Argo first fetches; this manifest keeps the
+  # mount in place afterwards.
+  repo:
+    volumes:
+      - name: cluster-trusted-ca
+        configMap:
+          name: cluster-trusted-ca
+    volumeMounts:
+      - name: cluster-trusted-ca
+        mountPath: /etc/pki/tls/certs/ca-bundle.crt
+        subPath: ca-bundle.crt
   # Appended to the operator's default policy, which already grants Argo admin
   # to the OCM-managed `cluster-admins` Group; this adds the Git-managed
   # `ai-grid-admins` Group without touching `policy.default`.

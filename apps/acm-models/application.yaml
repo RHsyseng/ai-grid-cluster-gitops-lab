@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: http://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
+    repoURL: https://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
     targetRevision: main
     path: apps/acm-models/hub
   destination:

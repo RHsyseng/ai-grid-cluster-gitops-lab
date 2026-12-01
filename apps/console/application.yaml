@@ -16,7 +16,9 @@ spec:
       # ValidatingAdmissionPolicy that Argo CD applies with cluster-admin
       # rights, so what runs here changes only by a reviewed commit. Bump it
       # with the images.
-      targetRevision: 063ec46d2d5c5bc52e57634c88a561eb1ef7ddbe
+      # 4cc2e93 = PR #201 (backend.trustedCABundle) ahead of its merge; move
+      # to the merge commit when it lands.
+      targetRevision: 4cc2e93f21cc96486b45a8e97344d0de3c394b10
       path: charts/ai-grid-provider-console
       helm:
         releaseName: ai-grid-provider-console
@@ -51,14 +53,24 @@ spec:
             # ai-grid-backend-git, never in git; keep it scoped to this
             # repository alone.
             git:
-              url: http://infra.grid.lab:3000/student/ai-grid-shared-catalog.git
+              # The lab Forgejo serves TLS (the lab automation generates its
+              # CA per deploy and the cluster trusts it through
+              # Proxy/cluster spec.trustedCA); the chart's values schema only
+              # accepts https URLs.
+              url: https://infra.grid.lab:3000/student/ai-grid-shared-catalog.git
               branch: main
               # Where the backend writes models. The catalog's delivery, its
               # AppProject and its status Policy all assume this namespace,
               # which rhoai-prerequisites' Policy creates.
               modelsNamespace: ai-grid-internal-models
+          # PR #201 (4cc2e93): trust the cluster's injected CA bundle (the
+          # system CAs plus Proxy/cluster spec.trustedCA, which carries the
+          # lab CA that signs the Forgejo's certificate) on top of the
+          # image's bundle, in the backend container only.
+          trustedCABundle:
+            inject: true
     # What the chart doesn't hold: ACM Search access for the backend.
-    - repoURL: http://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
+    - repoURL: https://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
       targetRevision: main
       path: apps/console/manifests
   destination:
