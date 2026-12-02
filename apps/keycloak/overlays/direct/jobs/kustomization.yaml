@@ -12,8 +12,6 @@ configMapGenerator:
         argocd.argoproj.io/sync-wave: "2"
     files:
       - ../../../components/examples/saas-realm.json
-      - ../../../components/examples/grid-tenant-1-idp-realm.json
-      - ../../../components/examples/grid-tenant-2-idp-realm.json
   - name: keycloak-realm-scripts
     options:
       annotations:

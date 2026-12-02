@@ -14,8 +14,6 @@ configMapGenerator:
     behavior: merge
     files:
       - saas-realm.json
-      - grid-tenant-1-idp-realm.json
-      - grid-tenant-2-idp-realm.json
 patches:
   - path: keycloak-grid-keystores.patch.yaml
   - path: saas-realm-sync.patch.yaml
