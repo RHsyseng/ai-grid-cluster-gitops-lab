@@ -63,7 +63,7 @@ spec:
                   imageName: vLLM CPU 0.18.0 (OpenShift AI 3.6)
                   env:
                     OMP_NUM_THREADS: "4"
-                    VLLM_CPU_KVCACHE_SPACE: "4"
+                    VLLM_CPU_KVCACHE_SPACE: "1"
                     VLLM_CPU_OMP_THREADS_BIND: nobind
                   defaults: { cpu: "4", memory: 8Gi }
           backend:
