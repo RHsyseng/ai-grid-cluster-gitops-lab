@@ -15,14 +15,14 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: https://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
+    - repoURL: https://infra.grid.lab:3000/admin/ai-grid-cluster-gitops.git
       targetRevision: main
       ref: values
 
     # The Loki operator. Not in the chart: the subchart renders the LokiStack,
     # while the operator is the parent chart's dependencies.loki, and a
     # dedicated hub runs no RHOAI to bring it.
-    - repoURL: https://infra.grid.lab:3000/student/ai-grid-cluster-gitops.git
+    - repoURL: https://infra.grid.lab:3000/admin/ai-grid-cluster-gitops.git
       targetRevision: main
       path: apps/ai-grid-usage-logs/manifests
 
