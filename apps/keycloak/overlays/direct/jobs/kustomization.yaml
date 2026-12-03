@@ -3,15 +3,7 @@ kind: Kustomization
 namespace: maas-db
 resources:
   - ../../../base/manifests/saas-realm-sync.yaml
-patches:
-  - path: ../../../components/examples/saas-realm-sync.patch.yaml
 configMapGenerator:
-  - name: keycloak-realm-import
-    options:
-      annotations:
-        argocd.argoproj.io/sync-wave: "2"
-    files:
-      - ../../../components/examples/saas-realm.json
   - name: keycloak-realm-scripts
     options:
       annotations:
