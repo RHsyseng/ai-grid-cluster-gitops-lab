@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
 """Renders every Keycloak overlay and checks the realm import contract.
 
-- keycloak-realm-import holds every realm (saas, and with the examples the
-  tenant IdP realms), each imported only when it is missing. The tenant realms'
-  users have fixed ids, which saas links its brokered users to, so importing a
-  tenant realm again keeps the links. The tenant realms behave like an
-  organization's own identity provider: their broker client sends groups from
-  group membership and roles from its own client roles, and no user carries
-  claim values as attributes.
+- keycloak-realm-import holds the saas realm, imported only when it is
+  missing.
 - Two PostSync hooks apply saas-realm.json to an existing realm, the bootstrap
   Job before the sync Job. The bootstrap Job holds the bootstrap admin's two
   keys and the sync client's secret; the sync Job holds exactly the values the
@@ -132,80 +127,22 @@ def check_hook_pod(job, name):
     return pod, container
 
 
-TENANT_REALM_FILES = ("grid-tenant-1-idp-realm.json", "grid-tenant-2-idp-realm.json")
-UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-
-
-def check_tenant_realm(name, realm):
-    """A tenant IdP realm sends groups and roles the way an organization's own identity provider would."""
-    assert realm["realm"] != "saas", name
-    broker = [c for c in realm["clients"] if c["clientId"] == "saas-broker"]
-    assert len(broker) == 1, name
-    mappers = {m["config"].get("claim.name"): m for m in broker[0]["protocolMappers"]}
-    groups, roles = mappers["groups"], mappers["roles"]
-    # groups: the user's group names, from group membership.
-    assert groups["protocolMapper"] == "oidc-group-membership-mapper", (name, groups)
-    assert groups["config"]["full.path"] == "false", name
-    # roles: the user's roles of the broker client, unprefixed.
-    assert roles["protocolMapper"] == "oidc-usermodel-client-role-mapper", (name, roles)
-    assert roles["config"]["usermodel.clientRoleMapping.clientId"] == "saas-broker", name
-    assert roles["config"].get("usermodel.clientRoleMapping.rolePrefix", "") == "", name
-    assert roles["config"]["multivalued"] == "true", name
-    for mapper in (groups, roles):
-        assert mapper["config"]["id.token.claim"] == "true", (name, mapper["name"])
-    # Top-level groups only, and only the broker client's roles.
-    group_paths = {"/" + group["name"] for group in realm.get("groups", [])}
-    assert all(not group.get("subGroups") for group in realm.get("groups", [])), name
-    broker_roles = {role["name"] for role in realm["roles"]["client"]["saas-broker"]}
-    assert set(realm["roles"]) == {"client"} and set(realm["roles"]["client"]) == {"saas-broker"}, name
-    admins = 0
-    for user in realm["users"]:
-        assert re.fullmatch(UUID, user.get("id", "")), (name, user["username"])
-        # No claim value lives in a user attribute: the admin manages groups and roles.
-        assert not any(key.startswith("maas_") for key in user.get("attributes", {})), (name, user["username"])
-        assert set(user.get("groups", [])) <= group_paths, (name, user["username"])
-        client_roles = user.get("clientRoles", {})
-        assert set(client_roles) <= {"saas-broker", "realm-management"}, (name, user["username"])
-        assert set(client_roles.get("saas-broker", [])) <= broker_roles, (name, user["username"])
-        assert "realmRoles" not in user, (name, user["username"])
-        if "admins" in client_roles.get("saas-broker", []):
-            admins += 1
-            # The organization's admin administers its identity provider's users and groups, nothing else.
-            assert set(client_roles["realm-management"]) == IDP_ADMIN_ROLES, (name, user["username"])
-        else:
-            assert "realm-management" not in client_roles, (name, user["username"])
-    assert admins >= 1, name
-
-
-IDP_ADMIN_ROLES = {"view-users", "query-users", "query-groups", "query-clients", "manage-users"}
-
-
 def write(path, content):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as stream:
         stream.write(content)
 
 
-def check_overlay(overlay, with_examples, with_hooks):
+def check_overlay(overlay, with_hooks):
     documents = render(overlay)
     out = os.path.join(OUT_DIR, overlay)
 
     realm_import = generated(documents, "keycloak-realm-import")
     scripts = generated(documents, "keycloak-realm-scripts")
     assert generated(documents, "keycloak-realm-overwrite") is None, overlay
-    saas_source = "components/examples/saas-realm.json" if with_examples else "base/manifests/realms/saas-realm.json"
-    assert realm_import["data"]["saas-realm.json"] == open(os.path.join(APP, saas_source)).read(), overlay
-    if with_examples:
-        assert set(realm_import["data"]) == {"saas-realm.json", *TENANT_REALM_FILES}, overlay
-        user_ids = []
-        for name in TENANT_REALM_FILES:
-            content = realm_import["data"][name]
-            assert content == open(os.path.join(APP, "components/examples", name)).read(), name
-            check_tenant_realm(name, json.loads(content))
-            user_ids += [user["id"] for user in json.loads(content)["users"]]
-        assert user_ids and len(user_ids) == len(set(user_ids)), user_ids
-    else:
-        assert set(realm_import["data"]) == {"saas-realm.json"}, overlay
+    assert realm_import["data"]["saas-realm.json"] == open(
+        os.path.join(APP, "base/manifests/realms/saas-realm.json")).read(), overlay
+    assert set(realm_import["data"]) == {"saas-realm.json"}, overlay
     assert set(scripts["data"]) == {"render-realm.sh", "sync-saas-realm.py"}, overlay
     for name, content in scripts["data"].items():
         assert content == open(os.path.join(APP, "base/manifests/scripts", name)).read(), name
@@ -238,9 +175,7 @@ def check_overlay(overlay, with_examples, with_hooks):
     # render-realm.sh knows every placeholder of every realm file.
     known = set(re.search(r"^placeholders=\(\n(.*?)\n\)$", scripts["data"]["render-realm.sh"],
                           re.MULTILINE | re.DOTALL).group(1).split())
-    for name in ("base/manifests/realms/saas-realm.json", "components/examples/saas-realm.json",
-                 "components/examples/grid-tenant-1-idp-realm.json",
-                 "components/examples/grid-tenant-2-idp-realm.json"):
+    for name in ("base/manifests/realms/saas-realm.json",):
         assert placeholders(open(os.path.join(APP, name)).read()) <= known, name
     assert known == set(SOURCES) | {"GRID_TENANT_1_TEST_USER_PASSWORD", "GRID_TENANT_2_TEST_USER_PASSWORD"}, known
 
@@ -330,9 +265,9 @@ def check_overlay(overlay, with_examples, with_hooks):
 
 SYNC_PY = open(os.path.join(APP, "base/manifests/scripts/sync-saas-realm.py")).read()
 
-check_overlay("core", with_examples=False, with_hooks=True)
-check_overlay("default", with_examples=True, with_hooks=True)
-check_overlay("direct", with_examples=True, with_hooks=False)
+check_overlay("core", with_hooks=True)
+check_overlay("default", with_hooks=True)
+check_overlay("direct", with_hooks=False)
 
 # The sync script never overwrites by re-creation, and deletes only the
 # mappers of the file's identity providers that the file dropped.

@@ -9,10 +9,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 kubectl kustomize "$HERE/../base" > "$TMP_DIR/rendered.yaml"
 
-python3 - "$TMP_DIR/rendered.yaml" "$TMP_DIR" \
-  "$HERE/../base/manifests/realms/saas-realm.json" \
-  "$HERE/../components/examples/saas-realm.json" <<'PY'
-import copy
+python3 - "$TMP_DIR/rendered.yaml" "$TMP_DIR" <<'PY'
 import sys
 import json
 import yaml
@@ -92,12 +89,6 @@ assert admin_client["serviceAccountsEnabled"] is True
 service_account = next(user for user in realm["users"]
                        if user["serviceAccountClientId"] == "keycloak-redirect-uris")
 assert service_account["clientRoles"]["realm-management"] == ["view-clients", "manage-clients"]
-base_realm = json.load(open(sys.argv[3]))
-examples_realm = json.load(open(sys.argv[4]))
-expected_examples_realm = copy.deepcopy(base_realm)
-for key in ("identityProviders", "identityProviderMappers", "organizations"):
-    expected_examples_realm[key] = examples_realm[key]
-assert examples_realm == expected_examples_realm
 with open(f"{sys.argv[2]}/init.sh", "w") as stream:
     stream.write(init_script)
 with open(f"{sys.argv[2]}/update.sh", "w") as stream:

@@ -15,20 +15,18 @@ maintains Git-owned configuration after installation.
 
 The app has two profiles. Each profile is a kustomize overlay.
 
-- `overlays/default` installs Keycloak and the example realms. It adds the
-  `grid-tenant-1-idp` and `grid-tenant-2-idp` realms, the example identity
-  providers and organizations in the `saas` realm, and the two example signing
-  keys. This is the default.
-- `overlays/core` installs Keycloak and only the `saas` broker realm. The core
-  realm has the broker client and its signing key. It has no identity
-  providers, organizations, or example tenants.
+- `overlays/default` installs Keycloak and only the `saas` broker realm. The
+  core realm has the broker client and its signing key. It has no identity
+  providers, organizations, or example tenants. The grid-tenant example
+  realms were removed; both overlays render the same install.
+- `overlays/core` is that same install under an explicit name.
 
 The `saas` broker mints `org_id` from the identity provider binding. The token
 carries flat `org_id`, `org_name`, and `roles` claims and plain `groups`.
 
 To install only the core realm, set the keycloak Application source path to
-`apps/keycloak/overlays/core`. The default path is
-`apps/keycloak/overlays/default`.
+`apps/keycloak/overlays/core`; the default path,
+`apps/keycloak/overlays/default`, renders the same.
 
 ## Direct install
 
